@@ -1,0 +1,1405 @@
+========================================================================
+ FILE: tests/api.test.mjs 
+========================================================================
+
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, it, beforeEach } from 'node:test';
+import {
+  ensureBuilt,
+  loadModuleApi,
+  mkTempDir,
+  writeFile,
+  rimraf,
+  TOP_LEVEL_JSON_KEYS,
+} from './harness.mjs';
+
+describe('programmatic API (requirements 21–26, 69)', () => {
+  beforeEach(() => ensureBuilt());
+
+  it('req-21-25 exports runScan and writeScanArtifacts as functions', async () => {
+    const m = await loadModuleApi();
+    assert.strictEqual(typeof m.runScan, 'function');
+    assert.strictEqual(typeof m.writeScanArtifacts, 'function');
+  });
+
+  it('req-22 runScan throws FCGSCAN_INVALID_INPUT when entries file missing', async () => {
+    const m = await loadModuleApi();
+    const tmp = mkTempDir();
+    try {
+      await assert.rejects(
+        () =>
+          m.runScan({
+            root: path.resolve(tmp),
+            entriesFile: path.join(tmp, 'ghost.txt'),
+          }),
+        (err) => err instanceof Error && err.message.startsWith('FCGSCAN_INVALID_INPUT'),
+      );
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-23 runScan throws FCGSCAN_INVALID_INPUT when entry path missing', async () => {
+    const m = await loadModuleApi();
+    const tmp = mkTempDir();
+    const entries = path.join(tmp, 'e.txt');
+    fs.writeFileSync(entries, 'Nope.tsx\n');
+    try {
+      await assert.rejects(
+        () =>
+          m.runScan({
+            root: path.resolve(tmp),
+            entriesFile: entries,
+          }),
+        (err) => err instanceof Error && err.message.startsWith('FCGSCAN_INVALID_INPUT'),
+      );
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-24 runScan throws FCGSCAN_PARSE when source fails parse', async () => {
+    const m = await loadModuleApi();
+    const tmp = mkTempDir();
+    writeFile(path.join(tmp, 'App.tsx'), '<<<');
+    const entries = path.join(tmp, 'e.txt');
+    fs.writeFileSync(entries, 'App.tsx\n');
+    try {
+      await assert.rejects(
+        () =>
+          m.runScan({
+            root: path.resolve(tmp),
+            entriesFile: entries,
+          }),
+        (err) => err instanceof Error && err.message.startsWith('FCGSCAN_PARSE'),
+      );
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-26 ScanResult fields present on successful runScan', async () => {
+    const m = await loadModuleApi();
+    const tmp = mkTempDir();
+    writeFile(
+      path.join(tmp, 'App.tsx'),
+      `export default function App() { return null; }\n`,
+    );
+    const entries = path.join(tmp, 'e.txt');
+    fs.writeFileSync(entries, 'App.tsx\n');
+    try {
+      const result = await m.runScan({
+        root: path.resolve(tmp),
+        entriesFile: entries,
+      });
+      for (const k of TOP_LEVEL_JSON_KEYS) {
+        assert.ok(k in result, `missing field ${k}`);
+      }
+      assert.strictEqual(result.version, 1);
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-69 runScan output matches writeScanArtifacts JSON', async () => {
+    const m = await loadModuleApi();
+    const tmp = mkTempDir();
+    writeFile(
+      path.join(tmp, 'App.tsx'),
+      `export default function App() { return null; }\n`,
+    );
+    const entries = path.join(tmp, 'e.txt');
+    fs.writeFileSync(entries, 'App.tsx\n');
+    const outJ = path.join(tmp, 'w.json');
+    const outH = path.join(tmp, 'w.html');
+    try {
+      const result = await m.runScan({
+        root: path.resolve(tmp),
+        entriesFile: entries,
+      });
+      await m.writeScanArtifacts(result, outJ, outH);
+      const disk = JSON.parse(fs.readFileSync(outJ, 'utf8'));
+      assert.deepStrictEqual(disk, result);
+    } finally {
+      rimraf(tmp);
+    }
+  });
+});
+
+
+========================================================================
+ FILE: tests/cli-argv.test.mjs 
+========================================================================
+
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, it, beforeEach } from 'node:test';
+import {
+  ensureBuilt,
+  runCli,
+  mkTempDir,
+  writeFile,
+  rimraf,
+} from './harness.mjs';
+
+describe('CLI argv and exit codes (requirements 14–19)', () => {
+  beforeEach(() => ensureBuilt());
+
+  it('req-14 fcgscan with no arguments prints usage to stderr and exits 1', () => {
+    const r = runCli([]);
+    assert.strictEqual(r.status, 1);
+    assert.match(r.stderr, /\S/);
+    assert.strictEqual(r.stdout.trim(), '');
+  });
+
+  it('req-15 --root not a directory exits 1 with stderr message', () => {
+    const tmp = mkTempDir();
+    const filePath = path.join(tmp, 'notadir');
+    fs.writeFileSync(filePath, 'x');
+    const entries = path.join(tmp, 'entries.txt');
+    fs.writeFileSync(entries, 'App.tsx\n');
+    const outJ = path.join(tmp, 'out.json');
+    const outH = path.join(tmp, 'out.html');
+    try {
+      const r = runCli([
+        '--root',
+        filePath,
+        '--entries-file',
+        entries,
+        '--out-json',
+        outJ,
+        '--out-html',
+        outH,
+      ]);
+      assert.strictEqual(r.status, 1);
+      assert.match(r.stderr, /\S/);
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-16 entries file missing exits 1 with stderr', () => {
+    const tmp = mkTempDir();
+    const outJ = path.join(tmp, 'out.json');
+    const outH = path.join(tmp, 'out.html');
+    const ghost = path.join(tmp, 'nope.txt');
+    try {
+      const r = runCli([
+        '--root',
+        tmp,
+        '--entries-file',
+        ghost,
+        '--out-json',
+        outJ,
+        '--out-html',
+        outH,
+      ]);
+      assert.strictEqual(r.status, 1);
+      assert.match(r.stderr, /\S/);
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-17 entry path in file does not exist exits 1 with stderr', () => {
+    const tmp = mkTempDir();
+    const entries = path.join(tmp, 'entries.txt');
+    fs.writeFileSync(entries, 'DoesNotExist.tsx\n');
+    const outJ = path.join(tmp, 'out.json');
+    const outH = path.join(tmp, 'out.html');
+    try {
+      const r = runCli([
+        '--root',
+        tmp,
+        '--entries-file',
+        entries,
+        '--out-json',
+        outJ,
+        '--out-html',
+        outH,
+      ]);
+      assert.strictEqual(r.status, 1);
+      assert.match(r.stderr, /\S/);
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-18 missing required flags exits 1', () => {
+    const tmp = mkTempDir();
+    try {
+      const r = runCli(['--root', tmp]);
+      assert.strictEqual(r.status, 1);
+      assert.match(r.stderr, /\S/);
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-19 parse error in discovered file exits 2 with stderr', () => {
+    const tmp = mkTempDir();
+    writeFile(path.join(tmp, 'App.tsx'), 'export default function App() { <<<broken');
+    const entries = path.join(tmp, 'entries.txt');
+    fs.writeFileSync(entries, 'App.tsx\n');
+    const outJ = path.join(tmp, 'out.json');
+    const outH = path.join(tmp, 'out.html');
+    try {
+      const r = runCli([
+        '--root',
+        tmp,
+        '--entries-file',
+        entries,
+        '--out-json',
+        outJ,
+        '--out-html',
+        outH,
+      ]);
+      assert.strictEqual(r.status, 2);
+      assert.match(r.stderr, /\S/);
+    } finally {
+      rimraf(tmp);
+    }
+  });
+});
+
+
+========================================================================
+ FILE: tests/cli-success-json-html.test.mjs 
+========================================================================
+
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, it, beforeEach } from 'node:test';
+import {
+  ensureBuilt,
+  runCli,
+  mkTempDir,
+  writeFile,
+  rimraf,
+  TOP_LEVEL_JSON_KEYS,
+  assertSortedLexicographicStrings,
+  assertSortedUnresolvedImports,
+} from './harness.mjs';
+
+function extractPreSummary(html) {
+  const i = html.indexOf('id="fcgscan-summary"');
+  assert.ok(i >= 0, 'fcgscan-summary pre missing');
+  const gt = html.indexOf('>', i);
+  const end = html.indexOf('</pre>', gt);
+  assert.ok(end > gt);
+  return html.slice(gt + 1, end).trim();
+}
+
+function tableRowsTwoCells(html, tableId) {
+  const re = new RegExp(
+    `<table[^>]*id="${tableId}"[^>]*>([\\s\\S]*?)</table>`,
+    'i',
+  );
+  const m = html.match(re);
+  assert.ok(m, `table#${tableId} missing`);
+  const rows = [];
+  const trIt = m[1].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi);
+  for (const tr of trIt) {
+    const cells = [...tr[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((x) =>
+      x[1].replace(/\s+/g, ' ').trim(),
+    );
+    if (cells.length >= 2) rows.push(cells);
+  }
+  return rows;
+}
+
+function tableRowsOneCell(html, tableId) {
+  const re = new RegExp(
+    `<table[^>]*id="${tableId}"[^>]*>([\\s\\S]*?)</table>`,
+    'i',
+  );
+  const m = html.match(re);
+  assert.ok(m, `table#${tableId} missing`);
+  const rows = [];
+  const trIt = m[1].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi);
+  for (const tr of trIt) {
+    const cells = [...tr[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((x) =>
+      x[1].replace(/\s+/g, ' ').trim(),
+    );
+    if (cells.length >= 1) rows.push(cells[0]);
+  }
+  return rows;
+}
+
+describe('CLI success path JSON HTML and hooks (requirements 20, 62–68, 65–66)', () => {
+  beforeEach(() => ensureBuilt());
+
+  function writeStandardFixture(root) {
+    writeFile(
+      path.join(root, 'App.tsx'),
+      `import Used from './Used';
+import Orphan from './Orphan';
+export default function App() { return <Used />; }
+`,
+    );
+    writeFile(
+      path.join(root, 'Used.tsx'),
+      `export default function Used() { return null; }
+`,
+    );
+    writeFile(
+      path.join(root, 'Orphan.tsx'),
+      `export default function Orphan() { return null; }
+`,
+    );
+    writeFile(
+      path.join(root, 'Plain.tsx'),
+      `export const n = 1;
+`,
+    );
+    writeFile(
+      path.join(root, 'Page.vue'),
+      `<template><Widget /></template>
+<script lang="ts">
+import Widget from './Widget.vue';
+export default {};
+</script>
+`,
+    );
+    writeFile(
+      path.join(root, 'Widget.vue'),
+      `<template><span /></template>
+<script>
+export default { name: 'Widget' };
+</script>
+`,
+    );
+    writeFile(path.join(root, 'not-scanned.ts'), `export const ghost = 1;\n`);
+    const entries = path.join(root, 'entries.txt');
+    fs.writeFileSync(
+      entries,
+      `\n# start\n\nApp.tsx\n`,
+    );
+    return entries;
+  }
+
+  it('req-20 successful scan exits 0 and writes JSON and HTML', () => {
+    const tmp = mkTempDir();
+    const entries = writeStandardFixture(tmp);
+    const outJ = path.join(tmp, 'out.json');
+    const outH = path.join(tmp, 'out.html');
+    try {
+      const r = runCli([
+        '--root',
+        tmp,
+        '--entries-file',
+        entries,
+        '--out-json',
+        outJ,
+        '--out-html',
+        outH,
+      ]);
+      assert.strictEqual(r.status, 0, r.stderr);
+      assert.ok(fs.existsSync(outJ));
+      assert.ok(fs.existsSync(outH));
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-27-28-36-40-61 JSON shape key order and node fields', () => {
+    const tmp = mkTempDir();
+    const entries = writeStandardFixture(tmp);
+    const outJ = path.join(tmp, 'out.json');
+    const outH = path.join(tmp, 'out.html');
+    try {
+      const r = runCli([
+        '--root',
+        tmp,
+        '--entries-file',
+        entries,
+        '--out-json',
+        outJ,
+        '--out-html',
+        outH,
+      ]);
+      assert.strictEqual(r.status, 0, r.stderr);
+      const raw = fs.readFileSync(outJ, 'utf8');
+      const data = JSON.parse(raw);
+      assert.deepStrictEqual(Object.keys(data), TOP_LEVEL_JSON_KEYS);
+      assert.strictEqual(data.version, 1);
+      for (const n of data.nodes) {
+        assert.strictEqual(typeof n.path, 'string');
+        assert.ok(n.kind === 'component' || n.kind === 'module');
+        assert.strictEqual(typeof n.framework, 'string');
+        assert.strictEqual(typeof n.reachableFromEntries, 'boolean');
+      }
+      for (const e of data.importEdges) {
+        assert.strictEqual(typeof e.from, 'string');
+        assert.strictEqual(typeof e.to, 'string');
+      }
+      for (const e of data.usageEdges) {
+        assert.strictEqual(typeof e.from, 'string');
+        assert.strictEqual(typeof e.to, 'string');
+        assert.strictEqual(typeof e.symbol, 'string');
+      }
+      assertSortedLexicographicStrings(data.unusedComponentPaths);
+      assert.strictEqual(typeof data.usageCounts, 'object');
+      assert.ok(Array.isArray(data.unresolvedImports));
+      assertSortedUnresolvedImports(data.unresolvedImports);
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-62-63-64 HTML tables and summary structure', () => {
+    const tmp = mkTempDir();
+    const entries = writeStandardFixture(tmp);
+    const outJ = path.join(tmp, 'out.json');
+    const outH = path.join(tmp, 'out.html');
+    try {
+      const r = runCli([
+        '--root',
+        tmp,
+        '--entries-file',
+        entries,
+        '--out-json',
+        outJ,
+        '--out-html',
+        outH,
+      ]);
+      assert.strictEqual(r.status, 0, r.stderr);
+      const html = fs.readFileSync(outH, 'utf8');
+      const data = JSON.parse(fs.readFileSync(outJ, 'utf8'));
+      const compRows = tableRowsTwoCells(html, 'fcgscan-components');
+      assert.ok(compRows.length > 0);
+      const paths = compRows.map((r) => r[0]).sort();
+      const expectedPaths = Object.keys(data.usageCounts).sort();
+      assert.deepStrictEqual(paths, expectedPaths);
+      for (const [p, c] of compRows) {
+        assert.strictEqual(String(data.usageCounts[p]), c);
+      }
+      const unusedRows = tableRowsOneCell(html, 'fcgscan-unused');
+      assert.deepStrictEqual(unusedRows, data.unusedComponentPaths);
+      const summary = extractPreSummary(html);
+      const lines = summary.split('\n');
+      assert.strictEqual(lines.length, 4);
+      assert.match(lines[0], /^components=\d+$/);
+      assert.match(lines[1], /^unused=\d+$/);
+      assert.match(lines[2], /^importEdges=\d+$/);
+      assert.match(lines[3], /^usageEdges=\d+$/);
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-65 FCGSCAN_JSON_STDOUT=1 prints ScanResult JSON to stdout on success', () => {
+    const tmp = mkTempDir();
+    const entries = writeStandardFixture(tmp);
+    const outJ = path.join(tmp, 'out.json');
+    const outH = path.join(tmp, 'out.html');
+    try {
+      const r = runCli(
+        ['--root', tmp, '--entries-file', entries, '--out-json', outJ, '--out-html', outH],
+        { env: { FCGSCAN_JSON_STDOUT: '1' } },
+      );
+      assert.strictEqual(r.status, 0, r.stderr);
+      assert.ok(r.stdout.trim().length > 0);
+      const fromStdout = JSON.parse(r.stdout.trim());
+      const fromFile = JSON.parse(fs.readFileSync(outJ, 'utf8'));
+      assert.deepStrictEqual(fromStdout, fromFile);
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-66 unset FCGSCAN_JSON_STDOUT leaves stdout empty on success', () => {
+    const tmp = mkTempDir();
+    const entries = writeStandardFixture(tmp);
+    const outJ = path.join(tmp, 'out.json');
+    const outH = path.join(tmp, 'out.html');
+    const env = { ...process.env };
+    delete env.FCGSCAN_JSON_STDOUT;
+    try {
+      const r = runCli(
+        ['--root', tmp, '--entries-file', entries, '--out-json', outJ, '--out-html', outH],
+        { env },
+      );
+      assert.strictEqual(r.status, 0, r.stderr);
+      assert.strictEqual(r.stdout.trim(), '');
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-67-68 failed CLI does not clobber existing output files', () => {
+    const tmp = mkTempDir();
+    const entries = path.join(tmp, 'entries.txt');
+    fs.writeFileSync(entries, 'Missing.tsx\n');
+    const outJ = path.join(tmp, 'out.json');
+    const outH = path.join(tmp, 'out.html');
+    fs.writeFileSync(outJ, 'STALE_JSON');
+    fs.writeFileSync(outH, 'STALE_HTML');
+    try {
+      const r = runCli([
+        '--root',
+        tmp,
+        '--entries-file',
+        entries,
+        '--out-json',
+        outJ,
+        '--out-html',
+        outH,
+      ]);
+      assert.strictEqual(r.status, 1);
+      assert.strictEqual(fs.readFileSync(outJ, 'utf8'), 'STALE_JSON');
+      assert.strictEqual(fs.readFileSync(outH, 'utf8'), 'STALE_HTML');
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-68 parse failure does not write new output files', () => {
+    const tmp = mkTempDir();
+    writeFile(path.join(tmp, 'App.tsx'), 'broken {{{');
+    const entries = path.join(tmp, 'entries.txt');
+    fs.writeFileSync(entries, 'App.tsx\n');
+    const outJ = path.join(tmp, 'out.json');
+    const outH = path.join(tmp, 'out.html');
+    try {
+      const r = runCli([
+        '--root',
+        tmp,
+        '--entries-file',
+        entries,
+        '--out-json',
+        outJ,
+        '--out-html',
+        outH,
+      ]);
+      assert.strictEqual(r.status, 2);
+      assert.ok(!fs.existsSync(outJ));
+      assert.ok(!fs.existsSync(outH));
+    } finally {
+      rimraf(tmp);
+    }
+  });
+});
+
+
+========================================================================
+ FILE: tests/harness.mjs 
+========================================================================
+
+/**
+ * Test harness: parent of tests/ is the implementation package root (RC6/).
+ *
+ * Run (after `npm install` and a golden patch with `scripts.build`):
+ *   cd RC6 && node --test tests/*.test.mjs
+ *
+ * Expect all tests to fail until dist/ exists (fail-to-pass). Use --test-concurrency=1
+ * if parallel workers cause duplicate `npm run build` contention.
+ *
+ * Requirements 58–60 (exact Babel plugin lists and compiler-sfc parse internals) and
+ * fine-grained fast-glob `dot:false` verification are deferred to RC6/rubrics.md.
+ */
+import assert from 'node:assert';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+export const PKG_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+let ensuredBuild = false;
+
+/**
+ * Runs npm run build once per process so parallel test files share a built dist/.
+ * Invoke from beforeEach(), not before(): a failed build must fail each test (hookFailed)
+ * for fail-to-pass metrics; a failed before() only cancels children (cancelledByParent).
+ */
+export function ensureBuilt() {
+  if (ensuredBuild) return;
+  const r = spawnSync('npm', ['run', 'build'], {
+    cwd: PKG_ROOT,
+    encoding: 'utf8',
+    shell: process.platform === 'win32',
+  });
+  assert.strictEqual(
+    r.status,
+    0,
+    r.stderr ||
+      r.stdout ||
+      'npm run build failed: add a golden patch with package.json scripts.build under RC6',
+  );
+  ensuredBuild = true;
+}
+
+export function distPath(...segments) {
+  return path.join(PKG_ROOT, 'dist', ...segments);
+}
+
+export function readPackageJson() {
+  const p = path.join(PKG_ROOT, 'package.json');
+  return JSON.parse(fs.readFileSync(p, 'utf8'));
+}
+
+export function readTsconfigJson() {
+  const p = path.join(PKG_ROOT, 'tsconfig.json');
+  return JSON.parse(fs.readFileSync(p, 'utf8'));
+}
+
+export function assertImplementationPresent() {
+  const cli = distPath('cli.js');
+  const index = distPath('index.js');
+  if (!fs.existsSync(cli) || !fs.existsSync(index)) {
+    throw new Error(
+      'Golden patch not built: expected dist/cli.js and dist/index.js under RC6. Run npm run build in the implementation package.',
+    );
+  }
+}
+
+export function readCliShebangLine() {
+  const fd = fs.openSync(distPath('cli.js'), 'r');
+  try {
+    const buf = Buffer.alloc(32);
+    fs.readSync(fd, buf, 0, 32, 0);
+    return buf.toString('utf8').split(/\r?\n/)[0];
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+export function runCli(argv, options = {}) {
+  assertImplementationPresent();
+  const cli = distPath('cli.js');
+  const { env = {}, cwd = PKG_ROOT, input } = options;
+  return spawnSync(process.execPath, [cli, ...argv], {
+    encoding: 'utf8',
+    cwd,
+    env: { ...process.env, ...env },
+    input: input ?? undefined,
+  });
+}
+
+export async function loadModuleApi() {
+  assertImplementationPresent();
+  const href = pathToFileURL(distPath('index.js')).href;
+  return import(href);
+}
+
+export function mkTempDir(prefix = 'fcgscan-test-') {
+  return fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), prefix));
+}
+
+export function writeFile(p, content) {
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, content, 'utf8');
+}
+
+export function rimraf(p) {
+  fs.rmSync(p, { recursive: true, force: true });
+}
+
+/** Stable JSON key order per requirements / prompt */
+export const TOP_LEVEL_JSON_KEYS = [
+  'version',
+  'nodes',
+  'importEdges',
+  'usageEdges',
+  'unusedComponentPaths',
+  'usageCounts',
+  'unresolvedImports',
+];
+
+export function assertSortedLexicographicStrings(arr) {
+  const copy = [...arr].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  if (JSON.stringify(arr) !== JSON.stringify(copy)) {
+    throw new Error('Array is not sorted lexicographically (Unicode string order)');
+  }
+}
+
+export function assertSortedUnresolvedImports(rows) {
+  const copy = [...rows].sort((a, b) => {
+    if (a.file !== b.file) return a.file < b.file ? -1 : 1;
+    if (a.specifier !== b.specifier) return a.specifier < b.specifier ? -1 : 1;
+    return 0;
+  });
+  if (JSON.stringify(rows) !== JSON.stringify(copy)) {
+    throw new Error('unresolvedImports not sorted by file then specifier');
+  }
+}
+
+
+========================================================================
+ FILE: tests/package-contract.test.mjs 
+========================================================================
+
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, it, beforeEach } from 'node:test';
+import {
+  PKG_ROOT,
+  distPath,
+  readPackageJson,
+  readTsconfigJson,
+  readCliShebangLine,
+  assertImplementationPresent,
+  ensureBuilt,
+} from './harness.mjs';
+
+describe('package manifest and build deliverables (requirements 1–13, 70–71)', () => {
+  beforeEach(() => {
+    assert(fs.existsSync(path.join(PKG_ROOT, 'package.json')), 'package.json must exist at RC6 root');
+    ensureBuilt();
+  });
+
+  it('req-1 package name is @fcgscan/cli', () => {
+    const pkg = readPackageJson();
+    assert.strictEqual(pkg.name, '@fcgscan/cli');
+  });
+
+  it('req-2 main is dist/index.js', () => {
+    const pkg = readPackageJson();
+    assert.strictEqual(pkg.main, 'dist/index.js');
+  });
+
+  it('req-3 types is dist/index.d.ts', () => {
+    const pkg = readPackageJson();
+    assert.strictEqual(pkg.types, 'dist/index.d.ts');
+  });
+
+  it('req-4 bin.fcgscan points to dist/cli.js', () => {
+    const pkg = readPackageJson();
+    assert.strictEqual(pkg.bin && pkg.bin.fcgscan, 'dist/cli.js');
+  });
+
+  it('req-5 devDependencies.typescript is 5.7.2', () => {
+    const pkg = readPackageJson();
+    assert.strictEqual(pkg.devDependencies && pkg.devDependencies.typescript, '5.7.2');
+  });
+
+  it('req-6 @babel/parser semver ^7.26.0', () => {
+    const pkg = readPackageJson();
+    assert.strictEqual(pkg.dependencies && pkg.dependencies['@babel/parser'], '^7.26.0');
+  });
+
+  it('req-7 @babel/traverse semver ^7.26.0', () => {
+    const pkg = readPackageJson();
+    assert.strictEqual(pkg.dependencies && pkg.dependencies['@babel/traverse'], '^7.26.0');
+  });
+
+  it('req-8 @babel/types semver ^7.26.0', () => {
+    const pkg = readPackageJson();
+    assert.strictEqual(pkg.dependencies && pkg.dependencies['@babel/types'], '^7.26.0');
+  });
+
+  it('req-9 @vue/compiler-sfc semver ^3.5.0', () => {
+    const pkg = readPackageJson();
+    assert.strictEqual(pkg.dependencies && pkg.dependencies['@vue/compiler-sfc'], '^3.5.0');
+  });
+
+  it('req-10 fast-glob semver ^3.3.0', () => {
+    const pkg = readPackageJson();
+    assert.strictEqual(pkg.dependencies && pkg.dependencies['fast-glob'], '^3.3.0');
+  });
+
+  it('req-11 dependencies.typescript is 5.7.2', () => {
+    const pkg = readPackageJson();
+    assert.strictEqual(pkg.dependencies && pkg.dependencies.typescript, '5.7.2');
+  });
+
+  it('req-12 scripts.build emits dist', () => {
+    const pkg = readPackageJson();
+    assert.ok(pkg.scripts && typeof pkg.scripts.build === 'string');
+    assert.match(pkg.scripts.build, /dist/i);
+  });
+
+  it('req-13 dist/cli.js shebang is #!/usr/bin/env node', () => {
+    assertImplementationPresent();
+    assert.strictEqual(readCliShebangLine(), '#!/usr/bin/env node');
+  });
+
+  it('req-70 tsconfig.json has compilerOptions.strict true', () => {
+    const ts = readTsconfigJson();
+    assert.strictEqual(ts.compilerOptions && ts.compilerOptions.strict, true);
+  });
+
+  it('req-71 TypeScript sources live under src/', () => {
+    const srcDir = path.join(PKG_ROOT, 'src');
+    assert.ok(fs.existsSync(srcDir) && fs.statSync(srcDir).isDirectory(), 'src/ directory must exist');
+    const bad = [];
+    function walk(absDir, relFromPkgRoot) {
+      for (const ent of fs.readdirSync(absDir, { withFileTypes: true })) {
+        const full = path.join(absDir, ent.name);
+        const rel = relFromPkgRoot ? path.join(relFromPkgRoot, ent.name) : ent.name;
+        if (ent.isDirectory()) {
+          if (['node_modules', 'dist', 'tests'].includes(ent.name)) continue;
+          walk(full, rel);
+        } else if (ent.isFile() && ent.name.endsWith('.ts')) {
+          const norm = rel.split(path.sep).join('/');
+          const underSrc = norm === 'src' || norm.startsWith('src/');
+          if (!underSrc) bad.push(rel);
+        }
+      }
+    }
+    walk(PKG_ROOT, '');
+    assert.deepStrictEqual(
+      bad,
+      [],
+      `Implementation .ts files must live under src/: found ${bad.join(', ')}`,
+    );
+  });
+
+  it('req-12 functional dist artifacts exist after build', () => {
+    assert.ok(fs.existsSync(distPath('index.js')), 'dist/index.js after build');
+    assert.ok(fs.existsSync(distPath('cli.js')), 'dist/cli.js after build');
+  });
+});
+
+
+========================================================================
+ FILE: tests/resolution-and-discovery.test.mjs 
+========================================================================
+
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, it, beforeEach } from 'node:test';
+import { ensureBuilt, runCli, mkTempDir, writeFile, rimraf } from './harness.mjs';
+
+describe('import resolution and discovery (requirements 48–52, 54)', () => {
+  beforeEach(() => ensureBuilt());
+
+  function scan(tmp) {
+    const outJ = path.join(tmp, 'out.json');
+    const r = runCli([
+      '--root',
+      tmp,
+      '--entries-file',
+      path.join(tmp, 'entries.txt'),
+      '--out-json',
+      outJ,
+      '--out-html',
+      path.join(tmp, 'out.html'),
+    ]);
+    assert.strictEqual(r.status, 0, r.stderr);
+    return JSON.parse(fs.readFileSync(outJ, 'utf8'));
+  }
+
+  it('req-48 extension substitution prefers .tsx ahead of .ts for extensionless import', () => {
+    const tmp = mkTempDir();
+    writeFile(
+      path.join(tmp, 'App.tsx'),
+      `import X from './dual';
+export default function App() { return <X />; }
+`,
+    );
+    writeFile(
+      path.join(tmp, 'dual.ts'),
+      `export default function FromTs() { return null; }
+`,
+    );
+    writeFile(
+      path.join(tmp, 'dual.tsx'),
+      `export default function FromTsx() { return null; }
+`,
+    );
+    fs.writeFileSync(path.join(tmp, 'entries.txt'), 'App.tsx\n');
+    try {
+      const data = scan(tmp);
+      const tsxPath = data.nodes.find((n) => n.path.endsWith(`${path.sep}dual.tsx`)).path;
+      assert.ok(
+        data.importEdges.some((e) => e.to === tsxPath),
+        'import should resolve to dual.tsx before dual.ts',
+      );
+      const tsPath = data.nodes.find((n) => n.path.endsWith(`${path.sep}dual.ts`));
+      assert.ok(tsPath);
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-49 tsconfig paths alias resolves and creates import edge', () => {
+    const tmp = mkTempDir();
+    fs.writeFileSync(
+      path.join(tmp, 'tsconfig.json'),
+      JSON.stringify({
+        compilerOptions: {
+          baseUrl: '.',
+          paths: { '@widgets/*': ['widgets/*'] },
+        },
+      }),
+    );
+    fs.mkdirSync(path.join(tmp, 'widgets'));
+    writeFile(
+      path.join(tmp, 'widgets', 'Badge.tsx'),
+      `export default function Badge() { return null; }
+`,
+    );
+    writeFile(
+      path.join(tmp, 'App.tsx'),
+      `import Badge from '@widgets/Badge';
+export default function App() { return <Badge />; }
+`,
+    );
+    fs.writeFileSync(path.join(tmp, 'entries.txt'), 'App.tsx\n');
+    try {
+      const data = scan(tmp);
+      const badge = data.nodes.find((n) => n.path.endsWith(`${path.sep}Badge.tsx`)).path;
+      assert.ok(data.importEdges.some((e) => e.to === badge));
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-50 without tsconfig bare specifier is unresolved only relative resolves', () => {
+    const tmp = mkTempDir();
+    writeFile(
+      path.join(tmp, 'App.tsx'),
+      `import z from 'no-such-pkg';
+export default function App() { return null; }
+`,
+    );
+    fs.writeFileSync(path.join(tmp, 'entries.txt'), 'App.tsx\n');
+    try {
+      const data = scan(tmp);
+      assert.ok(
+        data.unresolvedImports.some((u) => u.specifier === 'no-such-pkg'),
+        'bare specifier should be unresolved without tsconfig mapping',
+      );
+      assert.strictEqual(data.version, 1);
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-51 scan completes with unresolved import recorded', () => {
+    const tmp = mkTempDir();
+    writeFile(
+      path.join(tmp, 'App.tsx'),
+      `import z from 'missing-pkg';
+export default function App() { return null; }
+`,
+    );
+    fs.writeFileSync(path.join(tmp, 'entries.txt'), 'App.tsx\n');
+    try {
+      const data = scan(tmp);
+      assert.ok(Array.isArray(data.unresolvedImports));
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-52 discovered nodes do not include paths under node_modules segment', () => {
+    const tmp = mkTempDir();
+    const nm = path.join(tmp, 'node_modules', 'shadow');
+    writeFile(
+      path.join(nm, 'Hidden.tsx'),
+      `export default function Hidden() { return null; }
+`,
+    );
+    writeFile(
+      path.join(tmp, 'App.tsx'),
+      `export default function App() { return null; }
+`,
+    );
+    fs.writeFileSync(path.join(tmp, 'entries.txt'), 'App.tsx\n');
+    try {
+      const data = scan(tmp);
+      assert.ok(
+        !data.nodes.some((n) => n.path.split(path.sep).includes('node_modules')),
+        'no scanned node path should contain node_modules segment',
+      );
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-54 discovery ignores files under node_modules dist build and dot-git', () => {
+    const tmp = mkTempDir();
+    writeFile(
+      path.join(tmp, 'App.tsx'),
+      `export default function App() { return null; }
+`,
+    );
+    const bases = ['node_modules', 'dist', 'build', '.git'];
+    for (const b of bases) {
+      const dir = path.join(tmp, b, 'nested');
+      writeFile(
+        path.join(dir, 'Trap.tsx'),
+        `export default function Trap() { return null; }
+`,
+      );
+    }
+    fs.writeFileSync(path.join(tmp, 'entries.txt'), 'App.tsx\n');
+    try {
+      const data = scan(tmp);
+      for (const b of bases) {
+        assert.ok(
+          !data.nodes.some((n) => n.path.includes(`${path.sep}${b}${path.sep}`)),
+          `should not scan under ${b}`,
+        );
+      }
+    } finally {
+      rimraf(tmp);
+    }
+  });
+});
+
+
+========================================================================
+ FILE: tests/scan-semantics.test.mjs 
+========================================================================
+
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, it, beforeEach } from 'node:test';
+import { ensureBuilt, runCli, mkTempDir, writeFile, rimraf } from './harness.mjs';
+
+describe('scan classification graph and usage (requirements 29–35, 37, 39, 41–47, 53–57, 45)', () => {
+  beforeEach(() => ensureBuilt());
+
+  function runScanOn(root, entriesRel = 'entries.txt') {
+    const entries = path.join(root, entriesRel);
+    const outJ = path.join(root, 'out.json');
+    const outH = path.join(root, 'out.html');
+    const r = runCli([
+      '--root',
+      root,
+      '--entries-file',
+      entries,
+      '--out-json',
+      outJ,
+      '--out-html',
+      outH,
+    ]);
+    assert.strictEqual(r.status, 0, r.stderr);
+    return JSON.parse(fs.readFileSync(outJ, 'utf8'));
+  }
+
+  it('req-29-30-34 vue and tsx component nodes and frameworks', () => {
+    const tmp = mkTempDir();
+    writeFile(
+      path.join(tmp, 'App.tsx'),
+      `import Used from './Used';
+export default function App() { return <Used />; }
+`,
+    );
+    writeFile(
+      path.join(tmp, 'Used.tsx'),
+      `export default function Used() { return null; }
+`,
+    );
+    writeFile(
+      path.join(tmp, 'Card.vue'),
+      `<template><div /></template><script>export default {}</script>`,
+    );
+    fs.writeFileSync(path.join(tmp, 'entries.txt'), 'App.tsx\n');
+    try {
+      const data = runScanOn(tmp);
+      const byPath = Object.fromEntries(data.nodes.map((n) => [n.path, n]));
+      const app = Object.values(byPath).find((n) => n.path.endsWith(`${path.sep}App.tsx`));
+      const used = Object.values(byPath).find((n) => n.path.endsWith(`${path.sep}Used.tsx`));
+      const card = Object.values(byPath).find((n) => n.path.endsWith(`${path.sep}Card.vue`));
+      assert.ok(app);
+      assert.strictEqual(app.kind, 'component');
+      assert.strictEqual(app.framework, 'react');
+      assert.ok(used);
+      assert.strictEqual(used.kind, 'component');
+      assert.strictEqual(used.framework, 'react');
+      assert.ok(card);
+      assert.strictEqual(card.kind, 'component');
+      assert.strictEqual(card.framework, 'vue');
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-31 jsx default export component classification', () => {
+    const tmp = mkTempDir();
+    writeFile(
+      path.join(tmp, 'App.jsx'),
+      `import Box from './Box';
+export default function App() { return <Box />; }
+`,
+    );
+    writeFile(
+      path.join(tmp, 'Box.jsx'),
+      `export default function Box() { return null; }
+`,
+    );
+    fs.writeFileSync(path.join(tmp, 'entries.txt'), 'App.jsx\n');
+    try {
+      const data = runScanOn(tmp);
+      const box = data.nodes.find((n) => n.path.endsWith(`${path.sep}Box.jsx`));
+      assert.ok(box);
+      assert.strictEqual(box.kind, 'component');
+      assert.strictEqual(box.framework, 'react');
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-32 named export function PascalCase is component', () => {
+    const tmp = mkTempDir();
+    writeFile(
+      path.join(tmp, 'App.tsx'),
+      `import { Panel } from './Panel';
+export default function App() { return <Panel />; }
+`,
+    );
+    writeFile(
+      path.join(tmp, 'Panel.tsx'),
+      `export function Panel() { return null; }
+`,
+    );
+    fs.writeFileSync(path.join(tmp, 'entries.txt'), 'App.tsx\n');
+    try {
+      const data = runScanOn(tmp);
+      const panel = data.nodes.find((n) => n.path.endsWith(`${path.sep}Panel.tsx`));
+      assert.ok(panel);
+      assert.strictEqual(panel.kind, 'component');
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-33 Plain module file is kind module', () => {
+    const tmp = mkTempDir();
+    writeFile(
+      path.join(tmp, 'App.tsx'),
+      `import './util';
+export default function App() { return null; }
+`,
+    );
+    writeFile(path.join(tmp, 'util.tsx'), `export const x = 1;\n`);
+    fs.writeFileSync(path.join(tmp, 'entries.txt'), 'App.tsx\n');
+    try {
+      const data = runScanOn(tmp);
+      const util = data.nodes.find((n) => n.path.endsWith(`${path.sep}util.tsx`));
+      assert.ok(util);
+      assert.strictEqual(util.kind, 'module');
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-35 vue framework on vue files', () => {
+    const tmp = mkTempDir();
+    writeFile(
+      path.join(tmp, 'Root.vue'),
+      `<template><div /></template><script setup>const x = 1;</script>`,
+    );
+    fs.writeFileSync(path.join(tmp, 'entries.txt'), 'Root.vue\n');
+    try {
+      const data = runScanOn(tmp);
+      const root = data.nodes.find((n) => n.path.endsWith(`${path.sep}Root.vue`));
+      assert.ok(root);
+      assert.strictEqual(root.framework, 'vue');
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-37 usageEdges connect importer to resolved component file', () => {
+    const tmp = mkTempDir();
+    writeFile(
+      path.join(tmp, 'App.tsx'),
+      `import Used from './Used';
+export default function App() { return <Used />; }
+`,
+    );
+    writeFile(
+      path.join(tmp, 'Used.tsx'),
+      `export default function Used() { return null; }
+`,
+    );
+    fs.writeFileSync(path.join(tmp, 'entries.txt'), 'App.tsx\n');
+    try {
+      const data = runScanOn(tmp);
+      const app = data.nodes.find((n) => n.path.endsWith(`${path.sep}App.tsx`)).path;
+      const used = data.nodes.find((n) => n.path.endsWith(`${path.sep}Used.tsx`)).path;
+      const ue = data.usageEdges.find((e) => e.from === app && e.to === used);
+      assert.ok(ue);
+      assert.strictEqual(ue.symbol, 'Used');
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-39 usageCounts equals distinct usageEdge sources per target', () => {
+    const tmp = mkTempDir();
+    writeFile(
+      path.join(tmp, 'App.tsx'),
+      `import Used from './Used';
+export default function App() { return <Used />; }
+`,
+    );
+    writeFile(
+      path.join(tmp, 'Used.tsx'),
+      `export default function Used() { return null; }
+`,
+    );
+    fs.writeFileSync(path.join(tmp, 'entries.txt'), 'App.tsx\n');
+    try {
+      const data = runScanOn(tmp);
+      const usedPath = data.nodes.find((n) => n.path.endsWith(`${path.sep}Used.tsx`)).path;
+      const froms = new Set(
+        data.usageEdges.filter((e) => e.to === usedPath).map((e) => e.from),
+      );
+      assert.strictEqual(data.usageCounts[usedPath], froms.size);
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-41-42-43-44 unused rules and module exclusion', () => {
+    const tmp = mkTempDir();
+    writeFile(
+      path.join(tmp, 'App.tsx'),
+      `import Used from './Used';
+import Orphan from './Orphan';
+export default function App() { return <Used />; }
+`,
+    );
+    writeFile(
+      path.join(tmp, 'Used.tsx'),
+      `export default function Used() { return null; }
+`,
+    );
+    writeFile(
+      path.join(tmp, 'Orphan.tsx'),
+      `export default function Orphan() { return null; }
+`,
+    );
+    writeFile(
+      path.join(tmp, 'Lonely.vue'),
+      `<template><div /></template><script>export default {}</script>`,
+    );
+    writeFile(path.join(tmp, 'helpers.tsx'), `export const n = 1;\n`);
+    fs.writeFileSync(path.join(tmp, 'entries.txt'), 'App.tsx\n');
+    try {
+      const data = runScanOn(tmp);
+      const appPath = data.nodes.find((n) => n.path.endsWith(`${path.sep}App.tsx`)).path;
+      const orphanPath = data.nodes.find((n) => n.path.endsWith(`${path.sep}Orphan.tsx`)).path;
+      const lonelyPath = data.nodes.find((n) => n.path.endsWith(`${path.sep}Lonely.vue`)).path;
+      assert.ok(data.unusedComponentPaths.includes(orphanPath));
+      assert.ok(data.unusedComponentPaths.includes(lonelyPath));
+      assert.ok(!data.unusedComponentPaths.includes(appPath));
+      const helpers = data.nodes.find((n) => n.path.endsWith(`${path.sep}helpers.tsx`));
+      if (helpers) assert.ok(!data.unusedComponentPaths.includes(helpers.path));
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-45 App entry reachable from itself as BFS root', () => {
+    const tmp = mkTempDir();
+    writeFile(
+      path.join(tmp, 'App.tsx'),
+      `export default function App() { return null; }
+`,
+    );
+    fs.writeFileSync(path.join(tmp, 'entries.txt'), 'App.tsx\n');
+    try {
+      const data = runScanOn(tmp);
+      const app = data.nodes.find((n) => n.path.endsWith(`${path.sep}App.tsx`));
+      assert.strictEqual(app.reachableFromEntries, true);
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-46-47 entries file ignores hash lines and blanks', () => {
+    const tmp = mkTempDir();
+    writeFile(
+      path.join(tmp, 'App.tsx'),
+      `export default function App() { return null; }
+`,
+    );
+    fs.writeFileSync(
+      path.join(tmp, 'entries.txt'),
+      `\n\n# ignored\n   \nApp.tsx\n`,
+    );
+    try {
+      const data = runScanOn(tmp);
+      assert.strictEqual(data.version, 1);
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-53-55 not-scanned.ts excluded from nodes globs use tsx jsx vue only', () => {
+    const tmp = mkTempDir();
+    writeFile(
+      path.join(tmp, 'App.tsx'),
+      `export default function App() { return null; }
+`,
+    );
+    writeFile(path.join(tmp, 'only-ts.ts'), `export const z = 1;\n`);
+    fs.writeFileSync(path.join(tmp, 'entries.txt'), 'App.tsx\n');
+    try {
+      const data = runScanOn(tmp);
+      assert.ok(!data.nodes.some((n) => n.path.endsWith(`${path.sep}only-ts.ts`)));
+      for (const n of data.nodes) {
+        assert.ok(path.isAbsolute(n.path));
+      }
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-56 JSX produces usage edge from importer', () => {
+    const tmp = mkTempDir();
+    writeFile(
+      path.join(tmp, 'App.tsx'),
+      `import Zed from './Zed';
+export default function App() { return <Zed />; }
+`,
+    );
+    writeFile(
+      path.join(tmp, 'Zed.tsx'),
+      `export default function Zed() { return null; }
+`,
+    );
+    fs.writeFileSync(path.join(tmp, 'entries.txt'), 'App.tsx\n');
+    try {
+      const data = runScanOn(tmp);
+      const app = data.nodes.find((n) => n.path.endsWith(`${path.sep}App.tsx`)).path;
+      const zed = data.nodes.find((n) => n.path.endsWith(`${path.sep}Zed.tsx`)).path;
+      assert.ok(data.usageEdges.some((e) => e.from === app && e.to === zed));
+    } finally {
+      rimraf(tmp);
+    }
+  });
+
+  it('req-57 Vue template tag produces usage edge', () => {
+    const tmp = mkTempDir();
+    writeFile(
+      path.join(tmp, 'Shell.vue'),
+      `<template><Inner /></template>
+<script lang="ts">
+import Inner from './Inner.vue';
+export default {};
+</script>
+`,
+    );
+    writeFile(
+      path.join(tmp, 'Inner.vue'),
+      `<template><span /></template><script>export default {}</script>`,
+    );
+    fs.writeFileSync(path.join(tmp, 'entries.txt'), 'Shell.vue\n');
+    try {
+      const data = runScanOn(tmp);
+      const shell = data.nodes.find((n) => n.path.endsWith(`${path.sep}Shell.vue`)).path;
+      const inner = data.nodes.find((n) => n.path.endsWith(`${path.sep}Inner.vue`)).path;
+      assert.ok(data.usageEdges.some((e) => e.from === shell && e.to === inner));
+    } finally {
+      rimraf(tmp);
+    }
+  });
+});
+
