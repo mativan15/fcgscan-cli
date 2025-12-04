@@ -1,0 +1,449 @@
+Running all tests under /Users/ivansardonmedina/Code/Outlier/RC6/tests ...
+
+========== api.test.mjs ==========
+TAP version 13
+# Subtest: programmatic API (requirements 21–26, 69)
+    # Subtest: req-21-25 exports runScan and writeScanArtifacts as functions
+    ok 1 - req-21-25 exports runScan and writeScanArtifacts as functions
+      ---
+      duration_ms: 1169.91375
+      type: 'test'
+      ...
+    # Subtest: req-22 runScan throws FCGSCAN_INVALID_INPUT when entries file missing
+    ok 2 - req-22 runScan throws FCGSCAN_INVALID_INPUT when entries file missing
+      ---
+      duration_ms: 1.392292
+      type: 'test'
+      ...
+    # Subtest: req-23 runScan throws FCGSCAN_INVALID_INPUT when entry path missing
+    ok 3 - req-23 runScan throws FCGSCAN_INVALID_INPUT when entry path missing
+      ---
+      duration_ms: 0.687083
+      type: 'test'
+      ...
+    # Subtest: req-24 runScan throws FCGSCAN_PARSE when source fails parse
+    ok 4 - req-24 runScan throws FCGSCAN_PARSE when source fails parse
+      ---
+      duration_ms: 9.248125
+      type: 'test'
+      ...
+    # Subtest: req-26 ScanResult fields present on successful runScan
+    ok 5 - req-26 ScanResult fields present on successful runScan
+      ---
+      duration_ms: 10.41075
+      type: 'test'
+      ...
+    # Subtest: req-69 runScan output matches writeScanArtifacts JSON
+    ok 6 - req-69 runScan output matches writeScanArtifacts JSON
+      ---
+      duration_ms: 3.273375
+      type: 'test'
+      ...
+    1..6
+ok 1 - programmatic API (requirements 21–26, 69)
+  ---
+  duration_ms: 1195.487125
+  type: 'suite'
+  ...
+1..1
+# tests 6
+# suites 1
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1277.490083
+
+========== cli-argv.test.mjs ==========
+TAP version 13
+# Subtest: CLI argv and exit codes (requirements 14–19)
+    # Subtest: req-14 fcgscan with no arguments prints usage to stderr and exits 1
+    ok 1 - req-14 fcgscan with no arguments prints usage to stderr and exits 1
+      ---
+      duration_ms: 1110.008709
+      type: 'test'
+      ...
+    # Subtest: req-15 --root not a directory exits 1 with stderr message
+    ok 2 - req-15 --root not a directory exits 1 with stderr message
+      ---
+      duration_ms: 377.882208
+      type: 'test'
+      ...
+    # Subtest: req-16 entries file missing exits 1 with stderr
+    ok 3 - req-16 entries file missing exits 1 with stderr
+      ---
+      duration_ms: 346.749667
+      type: 'test'
+      ...
+    # Subtest: req-17 entry path in file does not exist exits 1 with stderr
+    ok 4 - req-17 entry path in file does not exist exits 1 with stderr
+      ---
+      duration_ms: 345.595833
+      type: 'test'
+      ...
+    # Subtest: req-18 missing required flags exits 1
+    ok 5 - req-18 missing required flags exits 1
+      ---
+      duration_ms: 353.129375
+      type: 'test'
+      ...
+    # Subtest: req-19 parse error in discovered file exits 2 with stderr
+    ok 6 - req-19 parse error in discovered file exits 2 with stderr
+      ---
+      duration_ms: 365.349708
+      type: 'test'
+      ...
+    1..6
+ok 1 - CLI argv and exit codes (requirements 14–19)
+  ---
+  duration_ms: 2899.42025
+  type: 'suite'
+  ...
+1..1
+# tests 6
+# suites 1
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2945.583
+
+========== cli-success-json-html.test.mjs ==========
+TAP version 13
+# Subtest: CLI success path JSON HTML and hooks (requirements 20, 62–68, 65–66)
+    # Subtest: req-20 successful scan exits 0 and writes JSON and HTML
+    ok 1 - req-20 successful scan exits 0 and writes JSON and HTML
+      ---
+      duration_ms: 1156.269042
+      type: 'test'
+      ...
+    # Subtest: req-27-28-36-40-61 JSON shape key order and node fields
+    ok 2 - req-27-28-36-40-61 JSON shape key order and node fields
+      ---
+      duration_ms: 394.999875
+      type: 'test'
+      ...
+    # Subtest: req-62-63-64 HTML tables and summary structure
+    ok 3 - req-62-63-64 HTML tables and summary structure
+      ---
+      duration_ms: 433.069708
+      type: 'test'
+      ...
+    # Subtest: req-65 FCGSCAN_JSON_STDOUT=1 prints ScanResult JSON to stdout on success
+    ok 4 - req-65 FCGSCAN_JSON_STDOUT=1 prints ScanResult JSON to stdout on success
+      ---
+      duration_ms: 412.695292
+      type: 'test'
+      ...
+    # Subtest: req-66 unset FCGSCAN_JSON_STDOUT leaves stdout empty on success
+    ok 5 - req-66 unset FCGSCAN_JSON_STDOUT leaves stdout empty on success
+      ---
+      duration_ms: 364.827875
+      type: 'test'
+      ...
+    # Subtest: req-67-68 failed CLI does not clobber existing output files
+    ok 6 - req-67-68 failed CLI does not clobber existing output files
+      ---
+      duration_ms: 343.782083
+      type: 'test'
+      ...
+    # Subtest: req-68 parse failure does not write new output files
+    ok 7 - req-68 parse failure does not write new output files
+      ---
+      duration_ms: 349.596333
+      type: 'test'
+      ...
+    1..7
+ok 1 - CLI success path JSON HTML and hooks (requirements 20, 62–68, 65–66)
+  ---
+  duration_ms: 3456.019583
+  type: 'suite'
+  ...
+1..1
+# tests 7
+# suites 1
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3505.661625
+
+========== package-contract.test.mjs ==========
+TAP version 13
+# Subtest: package manifest and build deliverables (requirements 1–13, 70–71)
+    # Subtest: req-1 package name is @fcgscan/cli
+    ok 1 - req-1 package name is @fcgscan/cli
+      ---
+      duration_ms: 647.991292
+      type: 'test'
+      ...
+    # Subtest: req-2 main is dist/index.js
+    ok 2 - req-2 main is dist/index.js
+      ---
+      duration_ms: 0.174625
+      type: 'test'
+      ...
+    # Subtest: req-3 types is dist/index.d.ts
+    ok 3 - req-3 types is dist/index.d.ts
+      ---
+      duration_ms: 0.152584
+      type: 'test'
+      ...
+    # Subtest: req-4 bin.fcgscan points to dist/cli.js
+    ok 4 - req-4 bin.fcgscan points to dist/cli.js
+      ---
+      duration_ms: 0.12575
+      type: 'test'
+      ...
+    # Subtest: req-5 devDependencies.typescript is 5.7.2
+    ok 5 - req-5 devDependencies.typescript is 5.7.2
+      ---
+      duration_ms: 0.143167
+      type: 'test'
+      ...
+    # Subtest: req-6 @babel/parser semver ^7.26.0
+    ok 6 - req-6 @babel/parser semver ^7.26.0
+      ---
+      duration_ms: 0.134417
+      type: 'test'
+      ...
+    # Subtest: req-7 @babel/traverse semver ^7.26.0
+    ok 7 - req-7 @babel/traverse semver ^7.26.0
+      ---
+      duration_ms: 0.129792
+      type: 'test'
+      ...
+    # Subtest: req-8 @babel/types semver ^7.26.0
+    ok 8 - req-8 @babel/types semver ^7.26.0
+      ---
+      duration_ms: 0.116375
+      type: 'test'
+      ...
+    # Subtest: req-9 @vue/compiler-sfc semver ^3.5.0
+    ok 9 - req-9 @vue/compiler-sfc semver ^3.5.0
+      ---
+      duration_ms: 0.844
+      type: 'test'
+      ...
+    # Subtest: req-10 fast-glob semver ^3.3.0
+    ok 10 - req-10 fast-glob semver ^3.3.0
+      ---
+      duration_ms: 0.170541
+      type: 'test'
+      ...
+    # Subtest: req-11 dependencies.typescript is 5.7.2
+    ok 11 - req-11 dependencies.typescript is 5.7.2
+      ---
+      duration_ms: 0.088292
+      type: 'test'
+      ...
+    # Subtest: req-12 scripts.build emits dist
+    ok 12 - req-12 scripts.build emits dist
+      ---
+      duration_ms: 0.147166
+      type: 'test'
+      ...
+    # Subtest: req-13 dist/cli.js shebang is \#!/usr/bin/env node
+    ok 13 - req-13 dist/cli.js shebang is \#!/usr/bin/env node
+      ---
+      duration_ms: 0.174709
+      type: 'test'
+      ...
+    # Subtest: req-70 tsconfig.json has compilerOptions.strict true
+    ok 14 - req-70 tsconfig.json has compilerOptions.strict true
+      ---
+      duration_ms: 0.081125
+      type: 'test'
+      ...
+    # Subtest: req-71 TypeScript sources live under src/
+    ok 15 - req-71 TypeScript sources live under src/
+      ---
+      duration_ms: 0.580584
+      type: 'test'
+      ...
+    # Subtest: req-12 functional dist artifacts exist after build
+    ok 16 - req-12 functional dist artifacts exist after build
+      ---
+      duration_ms: 0.053416
+      type: 'test'
+      ...
+    1..16
+ok 1 - package manifest and build deliverables (requirements 1–13, 70–71)
+  ---
+  duration_ms: 651.885042
+  type: 'suite'
+  ...
+1..1
+# tests 16
+# suites 1
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 696.457625
+
+========== resolution-and-discovery.test.mjs ==========
+TAP version 13
+# Subtest: import resolution and discovery (requirements 48–52, 54)
+    # Subtest: req-48 extension substitution prefers .tsx ahead of .ts for extensionless import
+    ok 1 - req-48 extension substitution prefers .tsx ahead of .ts for extensionless import
+      ---
+      duration_ms: 1016.682
+      type: 'test'
+      ...
+    # Subtest: req-49 tsconfig paths alias resolves and creates import edge
+    ok 2 - req-49 tsconfig paths alias resolves and creates import edge
+      ---
+      duration_ms: 361.324083
+      type: 'test'
+      ...
+    # Subtest: req-50 without tsconfig bare specifier is unresolved only relative resolves
+    ok 3 - req-50 without tsconfig bare specifier is unresolved only relative resolves
+      ---
+      duration_ms: 352.628166
+      type: 'test'
+      ...
+    # Subtest: req-51 scan completes with unresolved import recorded
+    ok 4 - req-51 scan completes with unresolved import recorded
+      ---
+      duration_ms: 356.112083
+      type: 'test'
+      ...
+    # Subtest: req-52 discovered nodes do not include paths under node_modules segment
+    ok 5 - req-52 discovered nodes do not include paths under node_modules segment
+      ---
+      duration_ms: 352.211834
+      type: 'test'
+      ...
+    # Subtest: req-54 discovery ignores files under node_modules dist build and dot-git
+    ok 6 - req-54 discovery ignores files under node_modules dist build and dot-git
+      ---
+      duration_ms: 361.461875
+      type: 'test'
+      ...
+    1..6
+ok 1 - import resolution and discovery (requirements 48–52, 54)
+  ---
+  duration_ms: 2801.054334
+  type: 'suite'
+  ...
+1..1
+# tests 6
+# suites 1
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2846.305667
+
+========== scan-semantics.test.mjs ==========
+TAP version 13
+# Subtest: scan classification graph and usage (requirements 29–35, 37, 39, 41–47, 53–57, 45)
+    # Subtest: req-29-30-34 vue and tsx component nodes and frameworks
+    ok 1 - req-29-30-34 vue and tsx component nodes and frameworks
+      ---
+      duration_ms: 1195.100375
+      type: 'test'
+      ...
+    # Subtest: req-31 jsx default export component classification
+    ok 2 - req-31 jsx default export component classification
+      ---
+      duration_ms: 358.205708
+      type: 'test'
+      ...
+    # Subtest: req-32 named export function PascalCase is component
+    ok 3 - req-32 named export function PascalCase is component
+      ---
+      duration_ms: 359.592458
+      type: 'test'
+      ...
+    # Subtest: req-33 Plain module file is kind module
+    ok 4 - req-33 Plain module file is kind module
+      ---
+      duration_ms: 362.602167
+      type: 'test'
+      ...
+    # Subtest: req-35 vue framework on vue files
+    ok 5 - req-35 vue framework on vue files
+      ---
+      duration_ms: 382.591417
+      type: 'test'
+      ...
+    # Subtest: req-37 usageEdges connect importer to resolved component file
+    ok 6 - req-37 usageEdges connect importer to resolved component file
+      ---
+      duration_ms: 357.477458
+      type: 'test'
+      ...
+    # Subtest: req-39 usageCounts equals distinct usageEdge sources per target
+    ok 7 - req-39 usageCounts equals distinct usageEdge sources per target
+      ---
+      duration_ms: 356.892708
+      type: 'test'
+      ...
+    # Subtest: req-41-42-43-44 unused rules and module exclusion
+    ok 8 - req-41-42-43-44 unused rules and module exclusion
+      ---
+      duration_ms: 361.851375
+      type: 'test'
+      ...
+    # Subtest: req-45 App entry reachable from itself as BFS root
+    ok 9 - req-45 App entry reachable from itself as BFS root
+      ---
+      duration_ms: 353.441958
+      type: 'test'
+      ...
+    # Subtest: req-46-47 entries file ignores hash lines and blanks
+    ok 10 - req-46-47 entries file ignores hash lines and blanks
+      ---
+      duration_ms: 353.960209
+      type: 'test'
+      ...
+    # Subtest: req-53-55 not-scanned.ts excluded from nodes globs use tsx jsx vue only
+    ok 11 - req-53-55 not-scanned.ts excluded from nodes globs use tsx jsx vue only
+      ---
+      duration_ms: 352.963958
+      type: 'test'
+      ...
+    # Subtest: req-56 JSX produces usage edge from importer
+    ok 12 - req-56 JSX produces usage edge from importer
+      ---
+      duration_ms: 356.862875
+      type: 'test'
+      ...
+    # Subtest: req-57 Vue template tag produces usage edge
+    ok 13 - req-57 Vue template tag produces usage edge
+      ---
+      duration_ms: 361.422708
+      type: 'test'
+      ...
+    1..13
+ok 1 - scan classification graph and usage (requirements 29–35, 37, 39, 41–47, 53–57, 45)
+  ---
+  duration_ms: 5513.919667
+  type: 'suite'
+  ...
+1..1
+# tests 13
+# suites 1
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5560.502416
+
+========== SUMMARY ==========
+Total cases: 54
+Passed: 54
+Failed: 0
+Skipped: 0
+Cancelled: 0
+Todo: 0
+Errored: 0  (import/load failures before TAP, counted per it() in file)
+total_cases=54 passed=54 failed=0 skipped=0 cancelled=0 todo=0 errored=0

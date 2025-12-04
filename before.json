@@ -1,0 +1,244 @@
+{
+  "tests": [
+    {
+      "name": "api.test.mjs :: req-21-25 exports runScan and writeScanArtifacts as functions",
+      "status": "FAILED"
+    },
+    {
+      "name": "api.test.mjs :: req-22 runScan throws FCGSCAN_INVALID_INPUT when entries file missing",
+      "status": "FAILED"
+    },
+    {
+      "name": "api.test.mjs :: req-23 runScan throws FCGSCAN_INVALID_INPUT when entry path missing",
+      "status": "FAILED"
+    },
+    {
+      "name": "api.test.mjs :: req-24 runScan throws FCGSCAN_PARSE when source fails parse",
+      "status": "FAILED"
+    },
+    {
+      "name": "api.test.mjs :: req-26 ScanResult fields present on successful runScan",
+      "status": "FAILED"
+    },
+    {
+      "name": "api.test.mjs :: req-69 runScan output matches writeScanArtifacts JSON",
+      "status": "FAILED"
+    },
+    {
+      "name": "api.test.mjs :: programmatic API (requirements 21\u201326, 69)",
+      "status": "FAILED"
+    },
+    {
+      "name": "cli-argv.test.mjs :: req-14 fcgscan with no arguments prints usage to stderr and exits 1",
+      "status": "FAILED"
+    },
+    {
+      "name": "cli-argv.test.mjs :: req-15 --root not a directory exits 1 with stderr message",
+      "status": "FAILED"
+    },
+    {
+      "name": "cli-argv.test.mjs :: req-16 entries file missing exits 1 with stderr",
+      "status": "FAILED"
+    },
+    {
+      "name": "cli-argv.test.mjs :: req-17 entry path in file does not exist exits 1 with stderr",
+      "status": "FAILED"
+    },
+    {
+      "name": "cli-argv.test.mjs :: req-18 missing required flags exits 1",
+      "status": "FAILED"
+    },
+    {
+      "name": "cli-argv.test.mjs :: req-19 parse error in discovered file exits 2 with stderr",
+      "status": "FAILED"
+    },
+    {
+      "name": "cli-argv.test.mjs :: CLI argv and exit codes (requirements 14\u201319)",
+      "status": "FAILED"
+    },
+    {
+      "name": "cli-success-json-html.test.mjs :: req-20 successful scan exits 0 and writes JSON and HTML",
+      "status": "FAILED"
+    },
+    {
+      "name": "cli-success-json-html.test.mjs :: req-27-28-36-40-61 JSON shape key order and node fields",
+      "status": "FAILED"
+    },
+    {
+      "name": "cli-success-json-html.test.mjs :: req-62-63-64 HTML tables and summary structure",
+      "status": "FAILED"
+    },
+    {
+      "name": "cli-success-json-html.test.mjs :: req-65 FCGSCAN_JSON_STDOUT=1 prints ScanResult JSON to stdout on success",
+      "status": "FAILED"
+    },
+    {
+      "name": "cli-success-json-html.test.mjs :: req-66 unset FCGSCAN_JSON_STDOUT leaves stdout empty on success",
+      "status": "FAILED"
+    },
+    {
+      "name": "cli-success-json-html.test.mjs :: req-67-68 failed CLI does not clobber existing output files",
+      "status": "FAILED"
+    },
+    {
+      "name": "cli-success-json-html.test.mjs :: req-68 parse failure does not write new output files",
+      "status": "FAILED"
+    },
+    {
+      "name": "cli-success-json-html.test.mjs :: CLI success path JSON HTML and hooks (requirements 20, 62\u201368, 65\u201366)",
+      "status": "FAILED"
+    },
+    {
+      "name": "package-contract.test.mjs :: req-1 package name is @fcgscan/cli",
+      "status": "FAILED"
+    },
+    {
+      "name": "package-contract.test.mjs :: req-2 main is dist/index.js",
+      "status": "FAILED"
+    },
+    {
+      "name": "package-contract.test.mjs :: req-3 types is dist/index.d.ts",
+      "status": "FAILED"
+    },
+    {
+      "name": "package-contract.test.mjs :: req-4 bin.fcgscan points to dist/cli.js",
+      "status": "FAILED"
+    },
+    {
+      "name": "package-contract.test.mjs :: req-5 devDependencies.typescript is 5.7.2",
+      "status": "FAILED"
+    },
+    {
+      "name": "package-contract.test.mjs :: req-6 @babel/parser semver ^7.26.0",
+      "status": "FAILED"
+    },
+    {
+      "name": "package-contract.test.mjs :: req-7 @babel/traverse semver ^7.26.0",
+      "status": "FAILED"
+    },
+    {
+      "name": "package-contract.test.mjs :: req-8 @babel/types semver ^7.26.0",
+      "status": "FAILED"
+    },
+    {
+      "name": "package-contract.test.mjs :: req-9 @vue/compiler-sfc semver ^3.5.0",
+      "status": "FAILED"
+    },
+    {
+      "name": "package-contract.test.mjs :: req-10 fast-glob semver ^3.3.0",
+      "status": "FAILED"
+    },
+    {
+      "name": "package-contract.test.mjs :: req-11 dependencies.typescript is 5.7.2",
+      "status": "FAILED"
+    },
+    {
+      "name": "package-contract.test.mjs :: req-12 scripts.build emits dist",
+      "status": "FAILED"
+    },
+    {
+      "name": "package-contract.test.mjs :: req-13 dist/cli.js shebang is \\",
+      "status": "FAILED"
+    },
+    {
+      "name": "package-contract.test.mjs :: req-70 tsconfig.json has compilerOptions.strict true",
+      "status": "FAILED"
+    },
+    {
+      "name": "package-contract.test.mjs :: req-71 TypeScript sources live under src/",
+      "status": "FAILED"
+    },
+    {
+      "name": "package-contract.test.mjs :: req-12 functional dist artifacts exist after build",
+      "status": "FAILED"
+    },
+    {
+      "name": "package-contract.test.mjs :: package manifest and build deliverables (requirements 1\u201313, 70\u201371)",
+      "status": "FAILED"
+    },
+    {
+      "name": "resolution-and-discovery.test.mjs :: req-48 extension substitution prefers .tsx ahead of .ts for extensionless import",
+      "status": "FAILED"
+    },
+    {
+      "name": "resolution-and-discovery.test.mjs :: req-49 tsconfig paths alias resolves and creates import edge",
+      "status": "FAILED"
+    },
+    {
+      "name": "resolution-and-discovery.test.mjs :: req-50 without tsconfig bare specifier is unresolved only relative resolves",
+      "status": "FAILED"
+    },
+    {
+      "name": "resolution-and-discovery.test.mjs :: req-51 scan completes with unresolved import recorded",
+      "status": "FAILED"
+    },
+    {
+      "name": "resolution-and-discovery.test.mjs :: req-52 discovered nodes do not include paths under node_modules segment",
+      "status": "FAILED"
+    },
+    {
+      "name": "resolution-and-discovery.test.mjs :: req-54 discovery ignores files under node_modules dist build and dot-git",
+      "status": "FAILED"
+    },
+    {
+      "name": "resolution-and-discovery.test.mjs :: import resolution and discovery (requirements 48\u201352, 54)",
+      "status": "FAILED"
+    },
+    {
+      "name": "scan-semantics.test.mjs :: req-29-30-34 vue and tsx component nodes and frameworks",
+      "status": "FAILED"
+    },
+    {
+      "name": "scan-semantics.test.mjs :: req-31 jsx default export component classification",
+      "status": "FAILED"
+    },
+    {
+      "name": "scan-semantics.test.mjs :: req-32 named export function PascalCase is component",
+      "status": "FAILED"
+    },
+    {
+      "name": "scan-semantics.test.mjs :: req-33 Plain module file is kind module",
+      "status": "FAILED"
+    },
+    {
+      "name": "scan-semantics.test.mjs :: req-35 vue framework on vue files",
+      "status": "FAILED"
+    },
+    {
+      "name": "scan-semantics.test.mjs :: req-37 usageEdges connect importer to resolved component file",
+      "status": "FAILED"
+    },
+    {
+      "name": "scan-semantics.test.mjs :: req-39 usageCounts equals distinct usageEdge sources per target",
+      "status": "FAILED"
+    },
+    {
+      "name": "scan-semantics.test.mjs :: req-41-42-43-44 unused rules and module exclusion",
+      "status": "FAILED"
+    },
+    {
+      "name": "scan-semantics.test.mjs :: req-45 App entry reachable from itself as BFS root",
+      "status": "FAILED"
+    },
+    {
+      "name": "scan-semantics.test.mjs :: req-46-47 entries file ignores hash lines and blanks",
+      "status": "FAILED"
+    },
+    {
+      "name": "scan-semantics.test.mjs :: req-53-55 not-scanned.ts excluded from nodes globs use tsx jsx vue only",
+      "status": "FAILED"
+    },
+    {
+      "name": "scan-semantics.test.mjs :: req-56 JSX produces usage edge from importer",
+      "status": "FAILED"
+    },
+    {
+      "name": "scan-semantics.test.mjs :: req-57 Vue template tag produces usage edge",
+      "status": "FAILED"
+    },
+    {
+      "name": "scan-semantics.test.mjs :: scan classification graph and usage (requirements 29\u201335, 37, 39, 41\u201347, 53\u201357, 45)",
+      "status": "FAILED"
+    }
+  ]
+}

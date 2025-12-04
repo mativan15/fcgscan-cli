@@ -1,0 +1,27 @@
+{
+  "name": "@fcgscan/cli",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "fcgscan": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc --outDir dist"
+  },
+  "dependencies": {
+    "@babel/parser": "^7.26.0",
+    "@babel/traverse": "^7.26.0",
+    "@babel/types": "^7.26.0",
+    "@vue/compiler-sfc": "^3.5.0",
+    "fast-glob": "^3.3.0",
+    "typescript": "5.7.2"
+  },
+  "devDependencies": {
+    "@types/babel__traverse": "^7.28.0",
+    "@types/node": "^25.5.0",
+    "typescript": "5.7.2"
+  }
+}
